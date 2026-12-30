@@ -1,0 +1,71 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Manrope", "Noto Sans Malayalam", system-ui, -apple-system, sans-serif;
+  --font-malayalam: "Noto Sans Malayalam", "Manrope", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-ink: #181c24;
+  --color-accent: #0f5c6e;
+  --color-accent-hover: #0b4958;
+  --color-paper: #f6f8fa;
+}
+
+@layer base {
+  html {
+    font-family: "Noto Sans Malayalam", "Manrope", system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  /* Subtle dot-grid paper feel strictly for cover canvas */
+  .notebook-paper-dots {
+    background-image: radial-gradient(rgba(15, 92, 110, 0.12) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+
+  .dark .notebook-paper-dots {
+    background-image: radial-gradient(rgba(155, 226, 240, 0.08) 1px, transparent 1px);
+  }
+
+  /* Ruled notebook divider line */
+  .notebook-rule {
+    border-color: rgba(24, 28, 36, 0.09);
+  }
+
+  .dark .notebook-rule {
+    border-color: rgba(232, 236, 242, 0.1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Crisp custom scrollbars for code & sidebar */
+.thin-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.thin-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.thin-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(82, 91, 107, 0.28);
+  border-radius: 9999px;
+}
+
+.dark .thin-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(168, 179, 196, 0.24);
+}

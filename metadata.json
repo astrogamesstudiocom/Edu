@@ -1,0 +1,6 @@
+{
+  "name": "EGI (എജിഐ) നോട്ട്ബുക്ക്",
+  "description": "Google AI Studio → GitHub → Netlify, WordPress, SB (Spring Boot), PHP എന്നിവയ്ക്കായുള്ള മലയാളം പഠന നോട്ട്ബുക്കും താരതമ്യ പട്ടികയും.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
