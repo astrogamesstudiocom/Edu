@@ -1,6 +1,7 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import {
   AlertCircle,
+  Cake,
   CheckCircle2,
   Eye,
   EyeOff,
@@ -13,24 +14,28 @@ import {
 import {
   addStaffMember,
   changeCeoPassword,
+  isBirthdayToday,
   listActiveStaff,
   removeStaffMember,
   resetStaffPassword,
+  updateStaffDateOfBirth,
 } from '../services/authService';
 import { AuthSession, StaffPublicProfile } from '../types/notebook';
 
 interface CeoAdminPanelProps {
   session: AuthSession;
   onSessionUpdated: (session: AuthSession) => void;
+  onStaffChanged: () => void;
 }
 
-export function CeoAdminPanel({ session, onSessionUpdated }: CeoAdminPanelProps) {
+export function CeoAdminPanel({ session, onSessionUpdated, onStaffChanged }: CeoAdminPanelProps) {
   const [staffList, setStaffList] = useState<StaffPublicProfile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const [newName, setNewName] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [newRole, setNewRole] = useState('');
+  const [newDob, setNewDob] = useState('');
   const [showNewPassword, setShowNewPassword] = useState(false);
 
   const [formError, setFormError] = useState('');
@@ -40,6 +45,8 @@ export function CeoAdminPanel({ session, onSessionUpdated }: CeoAdminPanelProps)
   const [resetTargetId, setResetTargetId] = useState<string | null>(null);
   const [resetPasswordValue, setResetPasswordValue] = useState('');
   const [showResetPassword, setShowResetPassword] = useState(false);
+  const [dobEditTargetId, setDobEditTargetId] = useState<string | null>(null);
+  const [dobEditValue, setDobEditValue] = useState('');
   const [rowError, setRowError] = useState('');
 
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
@@ -102,6 +109,7 @@ export function CeoAdminPanel({ session, onSessionUpdated }: CeoAdminPanelProps)
         name: newName,
         password: newPassword,
         roleTitle: newRole,
+        dateOfBirth: newDob,
       });
       if (!result.ok) {
         setFormError(result.error);
@@ -112,12 +120,30 @@ export function CeoAdminPanel({ session, onSessionUpdated }: CeoAdminPanelProps)
       setNewName('');
       setNewPassword('');
       setNewRole('');
+      setNewDob('');
       setShowNewPassword(false);
       await loadStaff();
+      onStaffChanged();
       showTempFeedback(`"${createdName}" എന്ന സ്റ്റാഫ് അംഗത്തെ വിജയകരമായി ചേർത്തു.`);
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const handleSaveDob = async (e: FormEvent, staff: StaffPublicProfile) => {
+    e.preventDefault();
+    setRowError('');
+    const result = await updateStaffDateOfBirth(session, staff.id, dobEditValue);
+    if (!result.ok) {
+      setRowError(result.error);
+      return;
+    }
+
+    setDobEditTargetId(null);
+    setDobEditValue('');
+    await loadStaff();
+    onStaffChanged();
+    showTempFeedback(`"${staff.name}" എന്ന അംഗത്തിന്റെ ജനനത്തീയതി സേവ് ചെയ്തു.`);
   };
 
   const handleResetPassword = async (e: FormEvent, staff: StaffPublicProfile) => {
@@ -133,6 +159,7 @@ export function CeoAdminPanel({ session, onSessionUpdated }: CeoAdminPanelProps)
     setResetPasswordValue('');
     setShowResetPassword(false);
     await loadStaff();
+    onStaffChanged();
     showTempFeedback(`"${staff.name}" എന്ന അംഗത്തിന്റെ പാസ്‌വേർഡ് വിജയകരമായി മാറ്റി.`);
   };
 
@@ -146,6 +173,7 @@ export function CeoAdminPanel({ session, onSessionUpdated }: CeoAdminPanelProps)
 
     setConfirmRemoveId(null);
     await loadStaff();
+    onStaffChanged();
     showTempFeedback(`"${staff.name}" എന്ന അംഗത്തിന്റെ അനുമതി ഉടൻ നീക്കം ചെയ്തു.`);
   };
 
@@ -158,6 +186,20 @@ export function CeoAdminPanel({ session, onSessionUpdated }: CeoAdminPanelProps)
       }).format(new Date(iso));
     } catch {
       return iso.slice(0, 10);
+    }
+  };
+
+  const formatDob = (dob?: string) => {
+    if (!dob || !/^\d{4}-\d{2}-\d{2}$/.test(dob)) return 'നൽകിയിട്ടില്ല';
+    const [y, m, d] = dob.split('-').map(Number);
+    try {
+      return new Intl.DateTimeFormat('ml-IN', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      }).format(new Date(y, m - 1, d));
+    } catch {
+      return dob;
     }
   };
 
@@ -205,7 +247,7 @@ export function CeoAdminPanel({ session, onSessionUpdated }: CeoAdminPanelProps)
         </div>
 
         <form onSubmit={handleAddStaff} className="space-y-4" noValidate>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <label
                 htmlFor="new-staff-name"
@@ -251,6 +293,24 @@ export function CeoAdminPanel({ session, onSessionUpdated }: CeoAdminPanelProps)
                   {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="new-staff-dob"
+                className="block text-xs font-medium text-[#3E4654] dark:text-[#C5CFDD] mb-1.5"
+              >
+                ജനനത്തീയതി
+              </label>
+              <input
+                id="new-staff-dob"
+                type="date"
+                value={newDob}
+                max={new Date().toISOString().slice(0, 10)}
+                onChange={(e) => setNewDob(e.target.value)}
+                className="w-full px-3.5 py-2.5 text-sm rounded-lg bg-[#F6F8FA] dark:bg-[#1B232E] text-[#181C24] dark:text-[#E8ECF2] border border-[#DCE1E8] dark:border-[#2C3745] focus:outline-none focus:border-[#0F5C6E] dark:focus:border-[#3EA3B8] focus:bg-white dark:focus:bg-[#1F2935] transition-colors tabular-nums"
+                required
+              />
             </div>
 
             <div>
@@ -337,7 +397,9 @@ export function CeoAdminPanel({ session, onSessionUpdated }: CeoAdminPanelProps)
           <ul className="divide-y divide-[#ECEFF4] dark:divide-[#242E3B]">
             {staffList.map((staff) => {
               const isResetting = resetTargetId === staff.id;
+              const isEditingDob = dobEditTargetId === staff.id;
               const isRemoving = confirmRemoveId === staff.id;
+              const birthdayToday = isBirthdayToday(staff.dateOfBirth);
 
               return (
                 <li key={staff.id} className="px-5 sm:px-6 py-4 space-y-3">
@@ -346,10 +408,20 @@ export function CeoAdminPanel({ session, onSessionUpdated }: CeoAdminPanelProps)
                       <p className="text-sm font-semibold text-[#181C24] dark:text-[#F0F4F8] truncate">
                         {staff.name}
                       </p>
-                      <p className="text-xs text-[#6B7485] dark:text-[#8A97AA] mt-0.5">
+                      <p className="text-xs text-[#6B7485] dark:text-[#8A97AA] mt-0.5 tabular-nums">
                         {staff.roleTitle}
                         <span aria-hidden="true"> · </span>
-                        <span className="tabular-nums">ചേർത്തത്: {formatDate(staff.createdAt)}</span>
+                        <span>ജനനത്തീയതി: {formatDob(staff.dateOfBirth)}</span>
+                        {birthdayToday && (
+                          <>
+                            <span aria-hidden="true"> · </span>
+                            <span className="font-semibold text-[#8F5A0E] dark:text-[#F4CB7F]">
+                              ഇന്ന് ജന്മദിനം!
+                            </span>
+                          </>
+                        )}
+                        <span aria-hidden="true"> · </span>
+                        <span>ചേർത്തത്: {formatDate(staff.createdAt)}</span>
                       </p>
                     </div>
 
@@ -358,6 +430,27 @@ export function CeoAdminPanel({ session, onSessionUpdated }: CeoAdminPanelProps)
                         type="button"
                         onClick={() => {
                           setConfirmRemoveId(null);
+                          setResetTargetId(null);
+                          setRowError('');
+                          if (isEditingDob) {
+                            setDobEditTargetId(null);
+                            setDobEditValue('');
+                          } else {
+                            setDobEditTargetId(staff.id);
+                            setDobEditValue(staff.dateOfBirth ?? '');
+                          }
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-[#DCE1E8] dark:border-[#2C3745] bg-white dark:bg-[#1A222B] text-[#3E4654] dark:text-[#CBD3DF] hover:bg-[#F1F4F7] dark:hover:bg-[#232D39] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        <Cake className="w-3.5 h-3.5 shrink-0" />
+                        <span>ജനനത്തീയതി</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setConfirmRemoveId(null);
+                          setDobEditTargetId(null);
                           setRowError('');
                           if (isResetting) {
                             setResetTargetId(null);
@@ -396,6 +489,7 @@ export function CeoAdminPanel({ session, onSessionUpdated }: CeoAdminPanelProps)
                           type="button"
                           onClick={() => {
                             setResetTargetId(null);
+                            setDobEditTargetId(null);
                             setRowError('');
                             setConfirmRemoveId(staff.id);
                           }}
@@ -407,6 +501,39 @@ export function CeoAdminPanel({ session, onSessionUpdated }: CeoAdminPanelProps)
                       )}
                     </div>
                   </div>
+
+                  {isEditingDob && (
+                    <form
+                      onSubmit={(e) => void handleSaveDob(e, staff)}
+                      className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-[#F0F2F6] dark:border-[#212A36]"
+                    >
+                      <input
+                        type="date"
+                        value={dobEditValue}
+                        max={new Date().toISOString().slice(0, 10)}
+                        onChange={(e) => setDobEditValue(e.target.value)}
+                        className="px-3 py-2 text-xs rounded-lg bg-[#F6F8FA] dark:bg-[#1B232E] text-[#181C24] dark:text-[#E8ECF2] border border-[#DCE1E8] dark:border-[#2C3745] focus:outline-none focus:border-[#0F5C6E] dark:focus:border-[#3EA3B8] tabular-nums"
+                        required
+                      />
+                      <button
+                        type="submit"
+                        className="px-3 py-2 text-xs font-medium rounded-lg bg-[#0F5C6E] text-white hover:bg-[#0B4958] dark:bg-[#1E7C91] dark:hover:bg-[#176577] cursor-pointer"
+                      >
+                        സേവ് ചെയ്യുക
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDobEditTargetId(null);
+                          setDobEditValue('');
+                          setRowError('');
+                        }}
+                        className="px-2.5 py-2 text-xs font-medium rounded-lg text-[#525B6B] hover:bg-[#F1F4F7] dark:text-[#9AA6B8] dark:hover:bg-[#232D39] cursor-pointer"
+                      >
+                        റദ്ദാക്കുക
+                      </button>
+                    </form>
+                  )}
 
                   {isResetting && (
                     <form

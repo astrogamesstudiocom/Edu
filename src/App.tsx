@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BookOpen, LogOut, Menu } from 'lucide-react';
+import { BirthdayBanner } from './components/BirthdayBanner';
 import { CeoAdminPanel } from './components/CeoAdminPanel';
 import { ChapterView } from './components/ChapterView';
 import { ComparisonTable } from './components/ComparisonTable';
@@ -14,11 +15,19 @@ import {
   NOTEBOOK_CHAPTERS,
 } from './data/notebookData';
 import {
+  getTodaysBirthdays,
   isPortalInitialized,
   STAFF_STORAGE_KEY,
   verifyActiveSession,
 } from './services/authService';
-import { ActiveView, AuthSession, ChapterId, LearningNote, SearchResult } from './types/notebook';
+import {
+  ActiveView,
+  AuthSession,
+  BirthdayPerson,
+  ChapterId,
+  LearningNote,
+  SearchResult,
+} from './types/notebook';
 
 const STORAGE_KEYS = {
   notes: 'egi_notebook_notes_v1',
@@ -43,6 +52,8 @@ export default function App() {
   // Session is kept strictly in React memory — never stored in localStorage.
   const [session, setSession] = useState<AuthSession | null>(null);
   const [revokedNotice, setRevokedNotice] = useState<string | null>(null);
+  const [todaysBirthdays, setTodaysBirthdays] = useState<BirthdayPerson[]>([]);
+  const [birthdayDismissed, setBirthdayDismissed] = useState(false);
 
   const [activeView, setActiveView] = useState<ActiveView>('home');
   const [searchQuery, setSearchQuery] = useState('');
@@ -69,11 +80,27 @@ export default function App() {
 
   const handleLogout = useCallback((notice?: string) => {
     setSession(null);
+    setTodaysBirthdays([]);
+    setBirthdayDismissed(false);
     setActiveView('home');
     setSearchQuery('');
     setIsMobileMenuOpen(false);
     setRevokedNotice(notice ?? null);
   }, []);
+
+  const refreshBirthdays = useCallback(async (activeSession: AuthSession | null) => {
+    if (!activeSession) {
+      setTodaysBirthdays([]);
+      return;
+    }
+    const list = await getTodaysBirthdays(activeSession);
+    setTodaysBirthdays(list);
+  }, []);
+
+  useEffect(() => {
+    setBirthdayDismissed(false);
+    void refreshBirthdays(session);
+  }, [session, refreshBirthdays]);
 
   // Check whether CEO account has already been initialized.
   useEffect(() => {
@@ -98,6 +125,8 @@ export default function App() {
         handleLogout(
           'നിങ്ങളുടെ അക്കൗണ്ടിന്റെ അനുമതി നീക്കം ചെയ്തിരിക്കുന്നു അല്ലെങ്കിൽ പാസ്‌വേർഡ് മാറ്റിയിരിക്കുന്നു. ദയവായി സിഇഒയുമായി ബന്ധപ്പെടുക.'
         );
+      } else {
+        void refreshBirthdays(session);
       }
     };
 
@@ -416,6 +445,13 @@ export default function App() {
 
         {/* Main reading area */}
         <main className="flex-1 w-full max-w-[1040px] mx-auto px-4 sm:px-6 lg:px-10 py-6 sm:py-9 lg:py-11">
+          {!birthdayDismissed && todaysBirthdays.length > 0 && (
+            <BirthdayBanner
+              people={todaysBirthdays}
+              onDismiss={() => setBirthdayDismissed(true)}
+            />
+          )}
+
           {trimmedQuery ? (
             <SearchResultsPanel
               query={trimmedQuery}
@@ -424,7 +460,14 @@ export default function App() {
               onSelectResult={handleSelectSearchResult}
             />
           ) : activeView === 'ceo-panel' && session.accountRole === 'ceo' ? (
-            <CeoAdminPanel session={session} onSessionUpdated={setSession} />
+            <CeoAdminPanel
+              session={session}
+              onSessionUpdated={setSession}
+              onStaffChanged={() => {
+                setBirthdayDismissed(false);
+                void refreshBirthdays(session);
+              }}
+            />
           ) : activeView === 'home' ? (
             <HomeView
               chapters={NOTEBOOK_CHAPTERS}

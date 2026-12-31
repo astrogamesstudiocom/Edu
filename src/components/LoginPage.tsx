@@ -38,6 +38,7 @@ export function LoginPage({
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [ceoDob, setCeoDob] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -88,10 +89,11 @@ export function LoginPage({
 
     setIsSubmitting(true);
     try {
-      const result = await initializeCeoAccount(name, password);
+      const result = await initializeCeoAccount(name, password, ceoDob || undefined);
       if (result.ok) {
         setPassword('');
         setConfirmPassword('');
+        setCeoDob('');
         setShowCeoSetup(false);
         onAuthenticated(result.session, true);
       } else {
@@ -347,6 +349,23 @@ export function LoginPage({
                     placeholder="പാസ്‌വേർഡ് വീണ്ടും നൽകുക"
                     className="w-full px-3.5 py-2.5 text-sm rounded-lg bg-[#F6F8FA] dark:bg-[#1B232E] text-[#181C24] dark:text-[#E8ECF2] placeholder:text-[#7A8496] border border-[#DCE1E8] dark:border-[#2C3745] focus:outline-none focus:border-[#0F5C6E] dark:focus:border-[#3EA3B8] focus:bg-white dark:focus:bg-[#1F2935] transition-colors"
                     required
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="ceo-setup-dob"
+                    className="block text-xs font-medium text-[#3E4654] dark:text-[#C5CFDD] mb-1.5"
+                  >
+                    ജനനത്തീയതി (നിർബന്ധമില്ല)
+                  </label>
+                  <input
+                    id="ceo-setup-dob"
+                    type="date"
+                    max={new Date().toISOString().slice(0, 10)}
+                    value={ceoDob}
+                    onChange={(e) => setCeoDob(e.target.value)}
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg bg-[#F6F8FA] dark:bg-[#1B232E] text-[#181C24] dark:text-[#E8ECF2] border border-[#DCE1E8] dark:border-[#2C3745] focus:outline-none focus:border-[#0F5C6E] dark:focus:border-[#3EA3B8] focus:bg-white dark:focus:bg-[#1F2935] transition-colors tabular-nums"
                   />
                 </div>
 

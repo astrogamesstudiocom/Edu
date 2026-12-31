@@ -10,6 +10,7 @@ export interface StaffAccountRecord {
   normalizedName: string;
   roleTitle: string;
   accountRole: UserRole;
+  dateOfBirth?: string; // YYYY-MM-DD
   passwordSalt: string;
   passwordHash: string;
   createdAt: string;
@@ -23,6 +24,7 @@ export interface StaffPublicProfile {
   name: string;
   roleTitle: string;
   accountRole: UserRole;
+  dateOfBirth?: string; // YYYY-MM-DD
   createdAt: string;
   updatedAt: string;
   active: boolean;
@@ -34,8 +36,16 @@ export interface AuthSession {
   name: string;
   roleTitle: string;
   accountRole: UserRole;
+  dateOfBirth?: string; // YYYY-MM-DD
   tokenVersion: number;
   issuedAt: string;
+}
+
+export interface BirthdayPerson {
+  id: string;
+  name: string;
+  roleTitle: string;
+  isSelf: boolean;
 }
 
 export interface NotebookSnippet {

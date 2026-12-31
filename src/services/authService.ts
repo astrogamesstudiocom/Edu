@@ -1,4 +1,9 @@
-import { AuthSession, StaffAccountRecord, StaffPublicProfile } from '../types/notebook';
+import {
+  AuthSession,
+  BirthdayPerson,
+  StaffAccountRecord,
+  StaffPublicProfile,
+} from '../types/notebook';
 
 /**
  * EGI Staff-Only Authentication Service
@@ -140,12 +145,43 @@ async function hashPassword(password: string, existingSaltB64?: string): Promise
   };
 }
 
+function isValidDateOfBirth(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y, m, d] = value.split('-').map(Number);
+  const currentYear = new Date().getFullYear();
+  if (y < 1920 || y > currentYear || m < 1 || m > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) {
+    return false;
+  }
+  const today = new Date();
+  const todayUtc = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  if (dt.getTime() > todayUtc) return false;
+  return true;
+}
+
+export function isBirthdayToday(dateOfBirth?: string, now: Date = new Date()): boolean {
+  if (!dateOfBirth || !/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth)) return false;
+  const [, month, day] = dateOfBirth.split('-').map(Number);
+  const todayMonth = now.getMonth() + 1;
+  const todayDay = now.getDate();
+  if (month === todayMonth && day === todayDay) return true;
+  // Celebrate Feb 29 birthdays on Feb 28 in non-leap years.
+  const year = now.getFullYear();
+  const isLeap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  if (!isLeap && month === 2 && day === 29 && todayMonth === 2 && todayDay === 28) {
+    return true;
+  }
+  return false;
+}
+
 function toPublicProfile(record: StaffAccountRecord): StaffPublicProfile {
   return {
     id: record.id,
     name: record.name,
     roleTitle: record.roleTitle,
     accountRole: record.accountRole,
+    dateOfBirth: record.dateOfBirth,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
     active: record.active,
@@ -177,7 +213,8 @@ export async function isPortalInitialized(): Promise<boolean> {
  */
 export async function initializeCeoAccount(
   name: string,
-  password: string
+  password: string,
+  dateOfBirth?: string
 ): Promise<{ ok: true; session: AuthSession } | { ok: false; error: string }> {
   const accounts = await activeAdapter.readAccounts();
   if (accounts.some((a) => a.accountRole === 'ceo' && a.active)) {
@@ -197,6 +234,10 @@ export async function initializeCeoAccount(
       error: `പാസ്‌വേർഡിന് കുറഞ്ഞത് ${MIN_PASSWORD_LENGTH} അക്ഷരങ്ങളെങ്കിലും വേണം.`,
     };
   }
+  const cleanedDob = dateOfBirth?.trim() || undefined;
+  if (cleanedDob && !isValidDateOfBirth(cleanedDob)) {
+    return { ok: false, error: 'ദയവായി ശരിയായ ജനനത്തീയതി നൽകുക.' };
+  }
 
   const { salt, hash } = await hashPassword(password);
   const now = new Date().toISOString();
@@ -206,6 +247,7 @@ export async function initializeCeoAccount(
     normalizedName: normalizeName(cleanedName),
     roleTitle: 'സിഇഒ (CEO)',
     accountRole: 'ceo',
+    dateOfBirth: cleanedDob,
     passwordSalt: salt,
     passwordHash: hash,
     createdAt: now,
@@ -223,6 +265,7 @@ export async function initializeCeoAccount(
       name: ceoRecord.name,
       roleTitle: ceoRecord.roleTitle,
       accountRole: ceoRecord.accountRole,
+      dateOfBirth: ceoRecord.dateOfBirth,
       tokenVersion: Date.parse(ceoRecord.updatedAt) || Date.now(),
       issuedAt: now,
     },
@@ -262,6 +305,7 @@ export async function authenticateUser(
       name: account.name,
       roleTitle: account.roleTitle,
       accountRole: account.accountRole,
+      dateOfBirth: account.dateOfBirth,
       tokenVersion: Date.parse(account.updatedAt) || 0,
       issuedAt: new Date().toISOString(),
     },
@@ -299,7 +343,7 @@ export async function listActiveStaff(session: AuthSession | null): Promise<Staf
  */
 export async function addStaffMember(
   session: AuthSession | null,
-  input: { name: string; password: string; roleTitle?: string }
+  input: { name: string; password: string; roleTitle?: string; dateOfBirth: string }
 ): Promise<{ ok: true; staff: StaffPublicProfile } | { ok: false; error: string }> {
   let accounts: StaffAccountRecord[];
   try {
@@ -310,6 +354,7 @@ export async function addStaffMember(
 
   const cleanedName = cleanText(input.name, MAX_NAME_LENGTH);
   const cleanedRole = cleanText(input.roleTitle ?? '', MAX_ROLE_LENGTH) || 'സ്റ്റാഫ് അംഗം';
+  const cleanedDob = (input.dateOfBirth ?? '').trim();
   const normalized = normalizeName(cleanedName);
 
   if (cleanedName.length < 2) {
@@ -320,6 +365,12 @@ export async function addStaffMember(
       ok: false,
       error: `ലോഗിൻ പാസ്‌വേർഡിന് കുറഞ്ഞത് ${MIN_PASSWORD_LENGTH} അക്ഷരങ്ങളെങ്കിലും വേണം.`,
     };
+  }
+  if (!cleanedDob) {
+    return { ok: false, error: 'ദയവായി സ്റ്റാഫിന്റെ ജനനത്തീയതി നൽകുക.' };
+  }
+  if (!isValidDateOfBirth(cleanedDob)) {
+    return { ok: false, error: 'ദയവായി ശരിയായ ജനനത്തീയതി നൽകുക.' };
   }
   if (accounts.some((a) => a.active && a.normalizedName === normalized)) {
     return {
@@ -336,6 +387,7 @@ export async function addStaffMember(
     normalizedName: normalized,
     roleTitle: cleanedRole,
     accountRole: 'staff',
+    dateOfBirth: cleanedDob,
     passwordSalt: salt,
     passwordHash: hash,
     createdAt: now,
@@ -470,4 +522,61 @@ export async function changeCeoPassword(
     },
   };
 }
+
+/**
+ * CEO-only: Updates a staff member's date of birth.
+ * Does not bump tokenVersion so existing staff sessions stay logged in.
+ */
+export async function updateStaffDateOfBirth(
+  session: AuthSession | null,
+  staffId: string,
+  dateOfBirth: string
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  let accounts: StaffAccountRecord[];
+  try {
+    accounts = await requireValidCeoSession(session);
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'അനുമതി നിരസിച്ചു.' };
+  }
+
+  const cleanedDob = dateOfBirth.trim();
+  if (!isValidDateOfBirth(cleanedDob)) {
+    return { ok: false, error: 'ദയവായി ശരിയായ ജനനത്തീയതി നൽകുക.' };
+  }
+
+  const targetIndex = accounts.findIndex((a) => a.id === staffId && a.active);
+  if (targetIndex < 0) {
+    return { ok: false, error: 'തിരഞ്ഞെടുത്ത സ്റ്റാഫ് അംഗത്തെ കണ്ടെത്താനായില്ല.' };
+  }
+
+  const updated = [...accounts];
+  updated[targetIndex] = {
+    ...updated[targetIndex],
+    dateOfBirth: cleanedDob,
+  };
+
+  await activeAdapter.writeAccounts(updated);
+  return { ok: true };
+}
+
+/**
+ * Authenticated-only: Returns minimal display info for active members celebrating a birthday today.
+ */
+export async function getTodaysBirthdays(session: AuthSession | null): Promise<BirthdayPerson[]> {
+  if (!session) return [];
+  const valid = await verifyActiveSession(session);
+  if (!valid) return [];
+
+  const accounts = await activeAdapter.readAccounts();
+  const now = new Date();
+  return accounts
+    .filter((a) => a.active && isBirthdayToday(a.dateOfBirth, now))
+    .map((a) => ({
+      id: a.id,
+      name: a.name,
+      roleTitle: a.roleTitle,
+      isSelf: a.id === session.userId,
+    }));
+}
+
 
