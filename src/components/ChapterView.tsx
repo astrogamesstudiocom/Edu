@@ -337,7 +337,7 @@ export function ChapterView({
       {/* Chapter study checklist */}
       <section className="rounded-xl bg-white dark:bg-[#161D26] border border-[#E2E6ED] dark:border-[#26303E] p-5 sm:p-6">
         <h2 className="text-base font-semibold text-[#181C24] dark:text-[#F0F4F8] mb-1">
-          പഠന ചെക്ക്‌ലിസ്റ്റ് (Self-Check List)
+          പഠന ചെക്ക്‌ലിസ്റ്റ്
         </h2>
         <p className="text-xs text-[#6B7485] dark:text-[#8A97AA] mb-4">
           ഈ അധ്യായത്തിലെ പ്രധാന കാര്യങ്ങൾ പൂർത്തിയാക്കുമ്പോൾ അടയാളപ്പെടുത്തുക.

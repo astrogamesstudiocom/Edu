@@ -1,7 +1,19 @@
-import { BookOpen, Home, Moon, NotebookPen, Search, Sun, Table2, X } from 'lucide-react';
-import { ActiveView, NotebookChapter } from '../types/notebook';
+import {
+  BookOpen,
+  Home,
+  LogOut,
+  Moon,
+  NotebookPen,
+  Search,
+  ShieldCheck,
+  Sun,
+  Table2,
+  X,
+} from 'lucide-react';
+import { ActiveView, AuthSession, NotebookChapter } from '../types/notebook';
 
 interface SidebarProps {
+  session: AuthSession;
   chapters: NotebookChapter[];
   activeView: ActiveView;
   onSelectView: (view: ActiveView) => void;
@@ -11,11 +23,13 @@ interface SidebarProps {
   notesCount: number;
   isDark: boolean;
   onToggleTheme: () => void;
+  onLogout: () => void;
   isOpenMobile: boolean;
   onCloseMobile: () => void;
 }
 
 export function Sidebar({
+  session,
   chapters,
   activeView,
   onSelectView,
@@ -25,6 +39,7 @@ export function Sidebar({
   notesCount,
   isDark,
   onToggleTheme,
+  onLogout,
   isOpenMobile,
   onCloseMobile,
 }: SidebarProps) {
@@ -121,14 +136,14 @@ export function Sidebar({
               }`}
             >
               <Home className="w-4 h-4 shrink-0" />
-              <span className="truncate">ഹോം (Overview)</span>
+              <span className="truncate">ഹോം</span>
             </button>
           </div>
 
           {/* Chapters */}
           <div>
             <p className="px-3 mb-2 text-xs font-medium text-[#6B7485] dark:text-[#7E8CA0]">
-              അധ്യായങ്ങൾ (Chapters)
+              അധ്യായങ്ങൾ
             </p>
             <div className="space-y-0.5">
               {chapters.map((chapter) => {
@@ -208,9 +223,30 @@ export function Sidebar({
               </button>
             </div>
           </div>
+
+          {/* CEO-only Admin Panel Link */}
+          {session.accountRole === 'ceo' && (
+            <div>
+              <p className="px-3 mb-2 text-xs font-medium text-[#6B7485] dark:text-[#7E8CA0]">
+                ഭരണവിഭാഗം
+              </p>
+              <button
+                type="button"
+                onClick={() => handleNav('ceo-panel')}
+                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium text-left transition-colors cursor-pointer ${
+                  activeView === 'ceo-panel'
+                    ? 'bg-[#E9F2F4] text-[#0F5C6E] dark:bg-[#16313A] dark:text-[#9BE2F0]'
+                    : 'text-[#3E4654] hover:bg-[#F3F5F8] hover:text-[#181C24] dark:text-[#B8C2D1] dark:hover:bg-[#1C2430] dark:hover:text-white'
+                }`}
+              >
+                <ShieldCheck className="w-4 h-4 shrink-0" />
+                <span className="leading-snug">സിഇഒ പാനൽ - സ്റ്റാഫ് മാനേജ്‌മെന്റ്</span>
+              </button>
+            </div>
+          )}
         </nav>
 
-        {/* Footer progress + theme switch */}
+        {/* Footer progress + user + theme + logout */}
         <div className="px-4 py-4 border-t border-[#ECEFF4] dark:border-[#222C38] space-y-3">
           <div>
             <div className="flex items-center justify-between text-xs text-[#525B6B] dark:text-[#9AA6B8] mb-1.5">
@@ -227,14 +263,34 @@ export function Sidebar({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-[#3E4654] dark:text-[#CBD3DF] bg-[#F4F6F9] dark:bg-[#1B232E] hover:bg-[#E9EDF2] dark:hover:bg-[#232D3B] transition-colors cursor-pointer"
-          >
-            <span>{isDark ? 'പകൽ മോഡ് (Light Mode)' : 'രാത്രി മോഡ് (Dark Mode)'}</span>
-            {isDark ? <Sun className="w-3.5 h-3.5 shrink-0" /> : <Moon className="w-3.5 h-3.5 shrink-0" />}
-          </button>
+          <div className="pt-2 border-t border-[#ECEFF4] dark:border-[#222C38] flex items-center justify-between gap-2 text-xs">
+            <div className="min-w-0">
+              <p className="font-semibold text-[#181C24] dark:text-[#F0F4F8] truncate">
+                {session.name}
+              </p>
+              <p className="text-[#6B7485] dark:text-[#8A97AA] truncate">{session.roleTitle}</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              className="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-medium text-[#3E4654] dark:text-[#CBD3DF] bg-[#F4F6F9] dark:bg-[#1B232E] hover:bg-[#E9EDF2] dark:hover:bg-[#232D3B] transition-colors whitespace-nowrap cursor-pointer"
+            >
+              {isDark ? <Sun className="w-3.5 h-3.5 shrink-0" /> : <Moon className="w-3.5 h-3.5 shrink-0" />}
+              <span>{isDark ? 'പകൽ' : 'രാത്രി'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onLogout}
+              className="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-medium text-[#B42318] dark:text-[#F97066] bg-[#FEF3F2] dark:bg-[#2C1817] hover:bg-[#FDE4E2] dark:hover:bg-[#3A201E] transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5 shrink-0" />
+              <span>ലോഗ് ഔട്ട്</span>
+            </button>
+          </div>
         </div>
       </aside>
     </>

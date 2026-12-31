@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
-import { BookOpen, Menu, NotebookPen } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { BookOpen, LogOut, Menu } from 'lucide-react';
+import { CeoAdminPanel } from './components/CeoAdminPanel';
 import { ChapterView } from './components/ChapterView';
 import { ComparisonTable } from './components/ComparisonTable';
 import { HomeView } from './components/HomeView';
+import { LoginPage } from './components/LoginPage';
 import { MyLearningNotes } from './components/MyLearningNotes';
 import { SearchResultsPanel } from './components/SearchResultsPanel';
 import { Sidebar } from './components/Sidebar';
@@ -11,7 +13,12 @@ import {
   INITIAL_LEARNING_NOTES,
   NOTEBOOK_CHAPTERS,
 } from './data/notebookData';
-import { ActiveView, ChapterId, LearningNote, SearchResult } from './types/notebook';
+import {
+  isPortalInitialized,
+  STAFF_STORAGE_KEY,
+  verifyActiveSession,
+} from './services/authService';
+import { ActiveView, AuthSession, ChapterId, LearningNote, SearchResult } from './types/notebook';
 
 const STORAGE_KEYS = {
   notes: 'egi_notebook_notes_v1',
@@ -31,6 +38,12 @@ function loadJson<T>(key: string, fallback: T): T {
 }
 
 export default function App() {
+  const [authReady, setAuthReady] = useState(false);
+  const [portalInitialized, setPortalInitialized] = useState(false);
+  // Session is kept strictly in React memory — never stored in localStorage.
+  const [session, setSession] = useState<AuthSession | null>(null);
+  const [revokedNotice, setRevokedNotice] = useState<string | null>(null);
+
   const [activeView, setActiveView] = useState<ActiveView>('home');
   const [searchQuery, setSearchQuery] = useState('');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -53,6 +66,63 @@ export default function App() {
     }
   });
   const [pendingScrollStepId, setPendingScrollStepId] = useState<string | null>(null);
+
+  const handleLogout = useCallback((notice?: string) => {
+    setSession(null);
+    setActiveView('home');
+    setSearchQuery('');
+    setIsMobileMenuOpen(false);
+    setRevokedNotice(notice ?? null);
+  }, []);
+
+  // Check whether CEO account has already been initialized.
+  useEffect(() => {
+    let active = true;
+    void isPortalInitialized().then((initialized) => {
+      if (!active) return;
+      setPortalInitialized(initialized);
+      setAuthReady(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Immediately revoke access if CEO removes staff or resets password (including across tabs).
+  useEffect(() => {
+    if (!session) return;
+
+    const recheck = async () => {
+      const stillValid = await verifyActiveSession(session);
+      if (!stillValid) {
+        handleLogout(
+          'നിങ്ങളുടെ അക്കൗണ്ടിന്റെ അനുമതി നീക്കം ചെയ്തിരിക്കുന്നു അല്ലെങ്കിൽ പാസ്‌വേർഡ് മാറ്റിയിരിക്കുന്നു. ദയവായി സിഇഒയുമായി ബന്ധപ്പെടുക.'
+        );
+      }
+    };
+
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === STAFF_STORAGE_KEY) {
+        void recheck();
+      }
+    };
+
+    const handleFocus = () => {
+      void recheck();
+    };
+
+    window.addEventListener('storage', handleStorage);
+    window.addEventListener('focus', handleFocus);
+    const interval = window.setInterval(() => {
+      void recheck();
+    }, 10_000);
+
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener('focus', handleFocus);
+      window.clearInterval(interval);
+    };
+  }, [session, handleLogout]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -105,6 +175,9 @@ export default function App() {
   }, [activeView, pendingScrollStepId]);
 
   const handleSelectView = (view: ActiveView) => {
+    if (view === 'ceo-panel' && session?.accountRole !== 'ceo') {
+      return;
+    }
     setActiveView(view);
     setSearchQuery('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -169,7 +242,7 @@ export default function App() {
 
   const searchResults = useMemo<SearchResult[]>(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return [];
+    if (!q || !session) return [];
 
     const results: SearchResult[] = [];
 
@@ -219,7 +292,7 @@ export default function App() {
           id: `cmp-${row.chapterId}`,
           kind: 'comparison',
           title: row.stack,
-          subtitle: 'താരതമ്യ പട്ടിക (Comparison Table)',
+          subtitle: 'താരതമ്യ പട്ടിക',
           preview: `${row.bestFor} — ${row.mainWatchOut}`,
           targetView: 'comparison',
         });
@@ -241,7 +314,7 @@ export default function App() {
     }
 
     return results;
-  }, [searchQuery, notes]);
+  }, [searchQuery, notes, session]);
 
   const handleSelectSearchResult = (result: SearchResult) => {
     setSearchQuery('');
@@ -252,6 +325,34 @@ export default function App() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
+
+  // Loading state before checking initialization
+  if (!authReady) {
+    return (
+      <div className="min-h-screen bg-[#F6F8FA] dark:bg-[#0F141A] flex items-center justify-center p-6 text-sm text-[#525B6B] dark:text-[#9AA6B8]">
+        പോർട്ടൽ പരിശോധിക്കുന്നു...
+      </div>
+    );
+  }
+
+  // Strict Staff-Only Gate — no notebook content is rendered until authenticated.
+  if (!session) {
+    return (
+      <LoginPage
+        isInitialized={portalInitialized}
+        onAuthenticated={(newSession, isFirstSetup) => {
+          setPortalInitialized(true);
+          setRevokedNotice(null);
+          setActiveView(isFirstSetup && newSession.accountRole === 'ceo' ? 'ceo-panel' : 'home');
+          setSession(newSession);
+        }}
+        revokedNotice={revokedNotice}
+        onClearNotice={() => setRevokedNotice(null)}
+        isDark={isDark}
+        onToggleTheme={() => setIsDark((prev) => !prev)}
+      />
+    );
+  }
 
   const activeChapterIndex = NOTEBOOK_CHAPTERS.findIndex((c) => c.id === activeView);
   const activeChapter = activeChapterIndex >= 0 ? NOTEBOOK_CHAPTERS[activeChapterIndex] : null;
@@ -266,6 +367,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#F6F8FA] text-[#181C24] dark:bg-[#0F141A] dark:text-[#E8ECF2] flex">
       <Sidebar
+        session={session}
         chapters={NOTEBOOK_CHAPTERS}
         activeView={activeView}
         onSelectView={handleSelectView}
@@ -275,12 +377,13 @@ export default function App() {
         notesCount={notes.length}
         isDark={isDark}
         onToggleTheme={() => setIsDark((prev) => !prev)}
+        onLogout={() => handleLogout()}
         isOpenMobile={isMobileMenuOpen}
         onCloseMobile={() => setIsMobileMenuOpen(false)}
       />
 
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Compact mobile top bar (hidden on lg+, keeps sticky height small) */}
+        {/* Compact mobile top bar */}
         <header className="lg:hidden sticky top-0 z-30 h-14 px-4 flex items-center justify-between gap-3 bg-white/95 dark:bg-[#141A22]/95 backdrop-blur border-b border-[#E2E6ED] dark:border-[#242E3B]">
           <button
             type="button"
@@ -302,11 +405,12 @@ export default function App() {
 
           <button
             type="button"
-            onClick={() => handleSelectView('notes')}
-            className="p-2 -mr-2 rounded-lg text-[#3E4654] hover:bg-[#F1F4F7] dark:text-[#CBD3DF] dark:hover:bg-[#1F2935] cursor-pointer"
-            aria-label="എന്റെ പഠനക്കുറിപ്പുകൾ"
+            onClick={() => handleLogout()}
+            className="inline-flex items-center gap-1 px-2 py-1.5 -mr-1 rounded-lg text-xs font-medium text-[#B42318] dark:text-[#F97066] hover:bg-[#FEF3F2] dark:hover:bg-[#2C1817] cursor-pointer whitespace-nowrap"
+            aria-label="ലോഗ് ഔട്ട്"
           >
-            <NotebookPen className="w-4.5 h-4.5" />
+            <LogOut className="w-4 h-4" />
+            <span>ലോഗ് ഔട്ട്</span>
           </button>
         </header>
 
@@ -319,6 +423,8 @@ export default function App() {
               onClear={() => setSearchQuery('')}
               onSelectResult={handleSelectSearchResult}
             />
+          ) : activeView === 'ceo-panel' && session.accountRole === 'ceo' ? (
+            <CeoAdminPanel session={session} onSessionUpdated={setSession} />
           ) : activeView === 'home' ? (
             <HomeView
               chapters={NOTEBOOK_CHAPTERS}
@@ -365,8 +471,8 @@ export default function App() {
 
         {/* Quiet notebook footer */}
         <footer className="w-full max-w-[1040px] mx-auto px-4 sm:px-6 lg:px-10 pb-8 pt-6 border-t border-[#E6EAF0] dark:border-[#212A36] flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B7485] dark:text-[#7E8CA0]">
-          <span>EGI (എജിഐ) മലയാളം പഠന നോട്ട്ബുക്ക്</span>
-          <span>React + Vite · GitHub &amp; Netlify റെഡി</span>
+          <span>EGI (എജിഐ) · ഔദ്യോഗിക സ്റ്റാഫ് നോട്ട്ബുക്ക്</span>
+          <span>സ്റ്റാഫ്സിന് മാത്രം · സുരക്ഷിത പ്രവേശനം</span>
         </footer>
       </div>
     </div>

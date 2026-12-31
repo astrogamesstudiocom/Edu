@@ -1,6 +1,42 @@
 export type ChapterId = 'ai-studio-netlify' | 'wordpress' | 'sb' | 'php';
 
-export type ActiveView = 'home' | ChapterId | 'comparison' | 'notes';
+export type ActiveView = 'home' | ChapterId | 'comparison' | 'notes' | 'ceo-panel';
+
+export type UserRole = 'ceo' | 'staff';
+
+export interface StaffAccountRecord {
+  id: string;
+  name: string;
+  normalizedName: string;
+  roleTitle: string;
+  accountRole: UserRole;
+  passwordSalt: string;
+  passwordHash: string;
+  createdAt: string;
+  updatedAt: string;
+  active: boolean;
+}
+
+/** Public-safe projection — never includes passwordHash or passwordSalt */
+export interface StaffPublicProfile {
+  id: string;
+  name: string;
+  roleTitle: string;
+  accountRole: UserRole;
+  createdAt: string;
+  updatedAt: string;
+  active: boolean;
+}
+
+export interface AuthSession {
+  sessionId: string;
+  userId: string;
+  name: string;
+  roleTitle: string;
+  accountRole: UserRole;
+  tokenVersion: number;
+  issuedAt: string;
+}
 
 export interface NotebookSnippet {
   title: string;

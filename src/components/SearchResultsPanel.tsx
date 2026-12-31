@@ -29,7 +29,7 @@ export function SearchResultsPanel({
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E2E6ED] dark:border-[#26303E]">
         <div>
           <p className="text-xs font-medium text-[#0F5C6E] dark:text-[#7CD0E2] mb-1">
-            തിരയൽ ഫലങ്ങൾ (Search Results)
+            തിരയൽ ഫലങ്ങൾ
           </p>
           <h1 className="text-xl sm:text-2xl font-bold text-[#181C24] dark:text-[#F4F7FA]">
             &ldquo;{query}&rdquo; — <span className="tabular-nums">{results.length}</span> ഫലങ്ങൾ

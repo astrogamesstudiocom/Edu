@@ -12,7 +12,7 @@ interface MyLearningNotesProps {
 }
 
 const FILTER_OPTIONS: Array<{ value: 'all' | ChapterId | 'general'; label: string }> = [
-  { value: 'all', label: 'എല്ലാം (All)' },
+  { value: 'all', label: 'എല്ലാം' },
   { value: 'ai-studio-netlify', label: 'AI Studio → Netlify' },
   { value: 'wordpress', label: 'WordPress' },
   { value: 'sb', label: 'SB (Spring Boot)' },
@@ -58,7 +58,7 @@ export function MyLearningNotes({
     const trimmedTitle = title.trim();
     const trimmedContent = content.trim();
     if (!trimmedTitle || !trimmedContent) {
-      setErrorMsg('ദയവായി തലക്കെട്ടും കുറിപ്പും (Title & Note content) നൽകുക.');
+      setErrorMsg('ദയവായി തലക്കെട്ടും കുറിപ്പും നൽകുക.');
       return;
     }
 
@@ -112,7 +112,7 @@ export function MyLearningNotes({
             വ്യക്തിഗത നോട്ട്ബുക്ക് · ബ്രൗസറിൽ സൂക്ഷിക്കുന്നത്
           </p>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#181C24] dark:text-[#F4F7FA]">
-            എന്റെ പഠനക്കുറിപ്പുകൾ (My Learning Notes)
+            എന്റെ പഠനക്കുറിപ്പുകൾ
           </h1>
           <p className="mt-2 text-[14.5px] leading-relaxed text-[#525B6B] dark:text-[#9AA6B8] max-w-[65ch]">
             നിങ്ങളുടെ സ്വന്തം മലയാളം/ഇംഗ്ലീഷ് കുറിപ്പുകൾ ചേർക്കാനും, തിരുത്താനും, കോപ്പി ചെയ്യാനും,
@@ -142,7 +142,7 @@ export function MyLearningNotes({
       >
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-base font-semibold text-[#181C24] dark:text-[#F0F4F8]">
-            {editingId ? 'കുറിപ്പ് തിരുത്തുക (Edit Note)' : 'പുതിയ കുറിപ്പ് ചേർക്കുക (Add New Note)'}
+            {editingId ? 'കുറിപ്പ് തിരുത്തുക' : 'പുതിയ കുറിപ്പ് ചേർക്കുക'}
           </h2>
           {editingId && (
             <button
@@ -162,7 +162,7 @@ export function MyLearningNotes({
               htmlFor="note-title"
               className="block text-xs font-medium text-[#3E4654] dark:text-[#C5CFDD] mb-1.5"
             >
-              തലക്കെട്ട് (Title)
+              തലക്കെട്ട്
             </label>
             <input
               id="note-title"
@@ -179,7 +179,7 @@ export function MyLearningNotes({
               htmlFor="note-chapter"
               className="block text-xs font-medium text-[#3E4654] dark:text-[#C5CFDD] mb-1.5"
             >
-              ബന്ധപ്പെട്ട അധ്യായം (Chapter)
+              ബന്ധപ്പെട്ട അധ്യായം
             </label>
             <select
               id="note-chapter"
@@ -191,7 +191,7 @@ export function MyLearningNotes({
               <option value="wordpress">02. WordPress</option>
               <option value="sb">03. SB (Spring Boot)</option>
               <option value="php">04. PHP</option>
-              <option value="general">പൊതുവായവ (General)</option>
+              <option value="general">പൊതുവായവ</option>
             </select>
           </div>
         </div>
@@ -201,7 +201,7 @@ export function MyLearningNotes({
             htmlFor="note-content"
             className="block text-xs font-medium text-[#3E4654] dark:text-[#C5CFDD] mb-1.5"
           >
-            കുറിപ്പ് (Note Content)
+            കുറിപ്പ്
           </label>
           <textarea
             id="note-content"

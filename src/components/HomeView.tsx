@@ -30,7 +30,7 @@ export function HomeView({
         <div className="grid lg:grid-cols-12 items-stretch">
           <div className="lg:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-center">
             <p className="text-xs font-medium text-[#0F5C6E] dark:text-[#7CD0E2] mb-2.5">
-              EGI (എജിഐ) · ഡിജിറ്റൽ പഠന നോട്ട്ബുക്ക്
+              EGI (എജിഐ) · സ്റ്റാഫ്സിന് മാത്രം · ഔദ്യോഗിക പഠന നോട്ട്ബുക്ക്
             </p>
             <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#181C24] dark:text-[#F4F7FA] leading-[1.2] text-balance">
               വെബ് നിർമ്മാണ പഠനക്കുറിപ്പുകൾ
@@ -90,7 +90,7 @@ export function HomeView({
             id="chapters-grid-heading"
             className="text-xl sm:text-2xl font-semibold tracking-tight text-[#181C24] dark:text-[#F0F4F8]"
           >
-            നോട്ട്ബുക്ക് അധ്യായങ്ങൾ (4 Chapters)
+            നോട്ട്ബുക്ക് അധ്യായങ്ങൾ (4 അധ്യായങ്ങൾ)
           </h2>
           <span className="text-xs text-[#6B7485] dark:text-[#8A97AA]">
             പഠിക്കാൻ ഏതെങ്കിലും കാർഡിൽ ക്ലിക്ക് ചെയ്യുക
@@ -161,11 +161,11 @@ export function HomeView({
       <section className="rounded-xl bg-[#EEF5F6] dark:bg-[#13262D] border border-[#C6DCE0] dark:border-[#244A56] p-6 flex flex-wrap items-center justify-between gap-4">
         <div className="max-w-[60ch]">
           <h2 className="text-lg font-semibold text-[#11424E] dark:text-[#A9E3EE]">
-            എന്റെ പഠനക്കുറിപ്പുകൾ (My Learning Notes)
+            എന്റെ പഠനക്കുറിപ്പുകൾ
           </h2>
           <p className="mt-1 text-[14px] leading-relaxed text-[#355A63] dark:text-[#9AC9D4]">
             പഠിക്കുമ്പോൾ ലഭിക്കുന്ന പ്രധാന ആശയങ്ങളും കമാൻഡുകളും ഇവിടെ എഴുതി സൂക്ഷിക്കാം.
-            എല്ലാ കുറിപ്പുകളും നിങ്ങളുടെ ബ്രൗസറിൽ (LocalStorage) സുരക്ഷിതമായി സേവ് ചെയ്യപ്പെടും.
+            എല്ലാ കുറിപ്പുകളും നിങ്ങളുടെ ബ്രൗസറിൽ സുരക്ഷിതമായി സേവ് ചെയ്യപ്പെടും.
           </p>
         </div>
 

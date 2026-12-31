@@ -10,7 +10,7 @@ interface ComparisonTableProps {
 
 export function ComparisonTable({ rows, onOpenChapter, compact = false }: ComparisonTableProps) {
   const markdownTable = [
-    '| പ്ലാറ്റ്‌ഫോം (Stack) | സെറ്റപ്പ് വേഗത (Setup Speed) | ഹോസ്റ്റിംഗ് രീതി (Hosting Type) | ഏറ്റവും അനുയോജ്യം (Best For) | പ്രധാന ശ്രദ്ധാകേന്ദ്രം (Main Watch-out) |',
+    '| പ്ലാറ്റ്‌ഫോം | സെറ്റപ്പ് വേഗത | ഹോസ്റ്റിംഗ് രീതി | ഏറ്റവും അനുയോജ്യം | പ്രധാന ശ്രദ്ധാകേന്ദ്രം |',
     '| --- | --- | --- | --- | --- |',
     ...rows.map(
       (r) =>
@@ -29,7 +29,7 @@ export function ComparisonTable({ rows, onOpenChapter, compact = false }: Compar
             id="comparison-table-heading"
             className={`${compact ? 'text-xl' : 'text-2xl'} font-semibold tracking-tight text-[#181C24] dark:text-[#F0F4F8]`}
           >
-            വേഗത്തിലുള്ള താരതമ്യ പട്ടിക (Quick Comparison Table)
+            വേഗത്തിലുള്ള താരതമ്യ പട്ടിക
           </h2>
           <p className="mt-1 text-sm text-[#525B6B] dark:text-[#9AA6B8]">
             ഓരോ പ്രോജക്റ്റിനും അനുയോജ്യമായ സാങ്കേതികവിദ്യ വേഗത്തിൽ തിരഞ്ഞെടുക്കാൻ സഹായിക്കുന്ന താരതമ്യം.
@@ -44,23 +44,19 @@ export function ComparisonTable({ rows, onOpenChapter, compact = false }: Compar
           <thead>
             <tr className="bg-[#F6F8FA] dark:bg-[#1B232E] border-b border-[#E2E6ED] dark:border-[#26303E]">
               <th className="py-3.5 px-5 text-xs font-semibold text-[#3E4654] dark:text-[#CBD3DF] w-[21%]">
-                പ്ലാറ്റ്‌ഫോം (Stack)
+                പ്ലാറ്റ്‌ഫോം
               </th>
               <th className="py-3.5 px-4 text-xs font-semibold text-[#3E4654] dark:text-[#CBD3DF] w-[15%]">
                 സെറ്റപ്പ് വേഗത
-                <span className="block font-normal text-[#6B7485] dark:text-[#8492A6]">Setup speed</span>
               </th>
               <th className="py-3.5 px-4 text-xs font-semibold text-[#3E4654] dark:text-[#CBD3DF] w-[19%]">
                 ഹോസ്റ്റിംഗ് രീതി
-                <span className="block font-normal text-[#6B7485] dark:text-[#8492A6]">Hosting type</span>
               </th>
               <th className="py-3.5 px-4 text-xs font-semibold text-[#3E4654] dark:text-[#CBD3DF] w-[21%]">
                 ഏറ്റവും അനുയോജ്യം
-                <span className="block font-normal text-[#6B7485] dark:text-[#8492A6]">Best for</span>
               </th>
               <th className="py-3.5 px-5 text-xs font-semibold text-[#3E4654] dark:text-[#CBD3DF] w-[24%]">
                 പ്രധാന ശ്രദ്ധാകേന്ദ്രം
-                <span className="block font-normal text-[#6B7485] dark:text-[#8492A6]">Main watch-out</span>
               </th>
             </tr>
           </thead>

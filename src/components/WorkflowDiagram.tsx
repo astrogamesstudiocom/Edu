@@ -18,7 +18,7 @@ export function WorkflowDiagram({ onJumpToStep, completedStepIds }: WorkflowDiag
     <div className="rounded-xl bg-white dark:bg-[#161D26] border border-[#E2E6ED] dark:border-[#26303E] p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
         <h2 className="text-sm font-semibold text-[#181C24] dark:text-[#F0F4F8]">
-          പ്രായോഗിക വർക്ക്‌ഫ്ലോ ചിത്രം (Interactive Flow)
+          പ്രായോഗിക വർക്ക്‌ഫ്ലോ ചിത്രം
         </h2>
         <span className="text-xs text-[#6B7485] dark:text-[#8896AA]">
           ഘട്ടത്തിലേക്ക് പോകാൻ ക്ലിക്ക് ചെയ്യുക
