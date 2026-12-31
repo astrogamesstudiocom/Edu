@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BookOpen, LogOut, Menu } from 'lucide-react';
 import { BirthdayBanner } from './components/BirthdayBanner';
+import { BirthdayCardView } from './components/BirthdayCardView';
 import { CeoAdminPanel } from './components/CeoAdminPanel';
 import { ChapterView } from './components/ChapterView';
 import { ComparisonTable } from './components/ComparisonTable';
@@ -54,6 +55,7 @@ export default function App() {
   const [revokedNotice, setRevokedNotice] = useState<string | null>(null);
   const [todaysBirthdays, setTodaysBirthdays] = useState<BirthdayPerson[]>([]);
   const [birthdayDismissed, setBirthdayDismissed] = useState(false);
+  const [selectedBirthdayStaffId, setSelectedBirthdayStaffId] = useState<string | null>(null);
 
   const [activeView, setActiveView] = useState<ActiveView>('home');
   const [searchQuery, setSearchQuery] = useState('');
@@ -82,10 +84,19 @@ export default function App() {
     setSession(null);
     setTodaysBirthdays([]);
     setBirthdayDismissed(false);
+    setSelectedBirthdayStaffId(null);
     setActiveView('home');
     setSearchQuery('');
     setIsMobileMenuOpen(false);
     setRevokedNotice(notice ?? null);
+  }, []);
+
+  const handleOpenBirthdayCard = useCallback((staffId: string) => {
+    setSelectedBirthdayStaffId(staffId);
+    setActiveView('birthdays');
+    setSearchQuery('');
+    setIsMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   const refreshBirthdays = useCallback(async (activeSession: AuthSession | null) => {
@@ -445,10 +456,11 @@ export default function App() {
 
         {/* Main reading area */}
         <main className="flex-1 w-full max-w-[1040px] mx-auto px-4 sm:px-6 lg:px-10 py-6 sm:py-9 lg:py-11">
-          {!birthdayDismissed && todaysBirthdays.length > 0 && (
+          {!birthdayDismissed && todaysBirthdays.length > 0 && activeView !== 'birthdays' && (
             <BirthdayBanner
               people={todaysBirthdays}
               onDismiss={() => setBirthdayDismissed(true)}
+              onOpenCard={handleOpenBirthdayCard}
             />
           )}
 
@@ -459,6 +471,8 @@ export default function App() {
               onClear={() => setSearchQuery('')}
               onSelectResult={handleSelectSearchResult}
             />
+          ) : activeView === 'birthdays' ? (
+            <BirthdayCardView session={session} initialStaffId={selectedBirthdayStaffId} />
           ) : activeView === 'ceo-panel' && session.accountRole === 'ceo' ? (
             <CeoAdminPanel
               session={session}
@@ -467,6 +481,7 @@ export default function App() {
                 setBirthdayDismissed(false);
                 void refreshBirthdays(session);
               }}
+              onOpenBirthdayCard={handleOpenBirthdayCard}
             />
           ) : activeView === 'home' ? (
             <HomeView

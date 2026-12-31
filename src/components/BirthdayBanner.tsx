@@ -4,13 +4,15 @@ import { BirthdayPerson } from '../types/notebook';
 interface BirthdayBannerProps {
   people: BirthdayPerson[];
   onDismiss: () => void;
+  onOpenCard: (staffId: string) => void;
 }
 
-export function BirthdayBanner({ people, onDismiss }: BirthdayBannerProps) {
+export function BirthdayBanner({ people, onDismiss, onOpenCard }: BirthdayBannerProps) {
   if (people.length === 0) return null;
 
   const selfBirthday = people.find((p) => p.isSelf);
   const allNames = people.map((p) => p.name).join(', ');
+  const primaryPerson = selfBirthday ?? people[0];
 
   return (
     <section
@@ -56,6 +58,15 @@ export function BirthdayBanner({ people, onDismiss }: BirthdayBannerProps) {
               </p>
             </>
           )}
+
+          <button
+            type="button"
+            onClick={() => onOpenCard(primaryPerson.id)}
+            className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#8F5A0E] text-white hover:bg-[#73480A] dark:bg-[#C68E2F] dark:text-[#1D1508] dark:hover:bg-[#DBA13D] transition-colors cursor-pointer"
+          >
+            <Cake className="w-3.5 h-3.5 shrink-0" />
+            <span>ബർത്ത്ഡേ കാർഡ് കാണുക</span>
+          </button>
         </div>
       </div>
 

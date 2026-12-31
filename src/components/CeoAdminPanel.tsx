@@ -26,9 +26,15 @@ interface CeoAdminPanelProps {
   session: AuthSession;
   onSessionUpdated: (session: AuthSession) => void;
   onStaffChanged: () => void;
+  onOpenBirthdayCard: (staffId: string) => void;
 }
 
-export function CeoAdminPanel({ session, onSessionUpdated, onStaffChanged }: CeoAdminPanelProps) {
+export function CeoAdminPanel({
+  session,
+  onSessionUpdated,
+  onStaffChanged,
+  onOpenBirthdayCard,
+}: CeoAdminPanelProps) {
   const [staffList, setStaffList] = useState<StaffPublicProfile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -428,6 +434,15 @@ export function CeoAdminPanel({ session, onSessionUpdated, onStaffChanged }: Ceo
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
                       <button
                         type="button"
+                        onClick={() => onOpenBirthdayCard(staff.id)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-[#EED7A5] dark:border-[#594620] bg-[#FFF8EB] dark:bg-[#2A2213] text-[#7D5112] dark:text-[#F4CB7F] hover:bg-[#F7EBCE] dark:hover:bg-[#382C17] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        <Cake className="w-3.5 h-3.5 shrink-0" />
+                        <span>കാർഡ്</span>
+                      </button>
+
+                      <button
+                        type="button"
                         onClick={() => {
                           setConfirmRemoveId(null);
                           setResetTargetId(null);
@@ -442,7 +457,6 @@ export function CeoAdminPanel({ session, onSessionUpdated, onStaffChanged }: Ceo
                         }}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-[#DCE1E8] dark:border-[#2C3745] bg-white dark:bg-[#1A222B] text-[#3E4654] dark:text-[#CBD3DF] hover:bg-[#F1F4F7] dark:hover:bg-[#232D39] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                       >
-                        <Cake className="w-3.5 h-3.5 shrink-0" />
                         <span>ജനനത്തീയതി</span>
                       </button>
 

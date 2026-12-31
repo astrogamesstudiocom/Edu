@@ -1,5 +1,6 @@
 import {
   AuthSession,
+  BirthdayDirectoryEntry,
   BirthdayPerson,
   StaffAccountRecord,
   StaffPublicProfile,
@@ -578,5 +579,54 @@ export async function getTodaysBirthdays(session: AuthSession | null): Promise<B
       isSelf: a.id === session.userId,
     }));
 }
+
+function getDaysUntilBirthday(month: number, day: number, now: Date): number {
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const isLeapYear = (y: number) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+
+  const resolveDayForYear = (y: number) =>
+    month === 2 && day === 29 && !isLeapYear(y) ? 28 : day;
+
+  let next = new Date(now.getFullYear(), month - 1, resolveDayForYear(now.getFullYear()));
+  if (next.getTime() < todayStart.getTime()) {
+    next = new Date(now.getFullYear() + 1, month - 1, resolveDayForYear(now.getFullYear() + 1));
+  }
+  const diffMs = next.getTime() - todayStart.getTime();
+  return Math.round(diffMs / 86_400_000);
+}
+
+/**
+ * Authenticated-only: Returns upcoming birthday entries sorted by nearest date.
+ * Omits birth year, hashes, and salts for privacy.
+ */
+export async function getStaffBirthdayDirectory(
+  session: AuthSession | null
+): Promise<BirthdayDirectoryEntry[]> {
+  if (!session) return [];
+  const valid = await verifyActiveSession(session);
+  if (!valid) return [];
+
+  const accounts = await activeAdapter.readAccounts();
+  const now = new Date();
+
+  return accounts
+    .filter((a) => a.active && a.dateOfBirth && /^\d{4}-\d{2}-\d{2}$/.test(a.dateOfBirth))
+    .map((a) => {
+      const [, m, d] = a.dateOfBirth!.split('-').map(Number);
+      const daysUntil = getDaysUntilBirthday(m, d, now);
+      return {
+        id: a.id,
+        name: a.name,
+        roleTitle: a.roleTitle,
+        birthMonth: m,
+        birthDay: d,
+        daysUntil,
+        isToday: daysUntil === 0,
+        isSelf: a.id === session.userId,
+      };
+    })
+    .sort((a, b) => a.daysUntil - b.daysUntil || a.name.localeCompare(b.name));
+}
+
 
 

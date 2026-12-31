@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  Cake,
   Home,
   LogOut,
   Moon,
@@ -220,6 +221,19 @@ export function Sidebar({
                 <span className="font-mono text-[11px] tabular-nums text-[#7C8596] dark:text-[#768499] shrink-0">
                   {notesCount}
                 </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleNav('birthdays')}
+                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+                  activeView === 'birthdays'
+                    ? 'bg-[#E9F2F4] text-[#0F5C6E] dark:bg-[#16313A] dark:text-[#9BE2F0]'
+                    : 'text-[#3E4654] hover:bg-[#F3F5F8] hover:text-[#181C24] dark:text-[#B8C2D1] dark:hover:bg-[#1C2430] dark:hover:text-white'
+                }`}
+              >
+                <Cake className="w-4 h-4 shrink-0" />
+                <span className="truncate">ബർത്ത്ഡേ കാർഡ്</span>
               </button>
             </div>
           </div>

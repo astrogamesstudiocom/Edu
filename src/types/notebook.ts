@@ -1,6 +1,6 @@
 export type ChapterId = 'ai-studio-netlify' | 'wordpress' | 'sb' | 'php';
 
-export type ActiveView = 'home' | ChapterId | 'comparison' | 'notes' | 'ceo-panel';
+export type ActiveView = 'home' | ChapterId | 'comparison' | 'notes' | 'birthdays' | 'ceo-panel';
 
 export type UserRole = 'ceo' | 'staff';
 
@@ -45,6 +45,17 @@ export interface BirthdayPerson {
   id: string;
   name: string;
   roleTitle: string;
+  isSelf: boolean;
+}
+
+export interface BirthdayDirectoryEntry {
+  id: string;
+  name: string;
+  roleTitle: string;
+  birthMonth: number; // 1-12
+  birthDay: number; // 1-31
+  daysUntil: number;
+  isToday: boolean;
   isSelf: boolean;
 }
 
